@@ -1,0 +1,112 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model InventoryItem {
+  id            String   @id @default(uuid())
+  itemCode      String   @unique
+  itemName      String   @unique
+  category      String   // Electro Mech, AC Tech, Kitchen Tech, AV Tech, Plant Tech, Plumber, Painter
+  actualQuantity Int     @default(0)
+  reorderLevel  Int
+  financeProcessing Boolean @default(false)
+  photoUrl      String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  // Relations
+  transactions  Transaction[]
+  orderRequests OrderRequest[]
+  deliveries    Delivery[]
+}
+
+model Transaction {
+  id          String   @id @default(uuid())
+  itemId      String
+  type        String   // IN or OUT
+  quantity    Int
+  date        DateTime @default(now())
+  remarks     String?
+  requestedBy String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  item        InventoryItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+
+  @@index([itemId])
+  @@index([date])
+}
+
+model OrderRequest {
+  id                String   @id @default(uuid())
+  itemId            String
+  quantityRequested Int
+  quantityDelivered Int      @default(0)
+  status            String   @default("Pending") // Pending, Partial, Completed
+  financeProcessing Boolean  @default(false)
+  dateRequested     DateTime @default(now())
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  // Relations
+  item              InventoryItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+
+  @@index([itemId])
+  @@index([status])
+  @@index([dateRequested])
+}
+
+model Delivery {
+  id                String   @id @default(uuid())
+  itemId            String
+  quantityDelivered Int
+  documentUrl       String?
+  date              DateTime @default(now())
+  supplierRemarks   String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  // Relations
+  item              InventoryItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+
+  @@index([itemId])
+  @@index([date])
+}
+
+model AssetBorrowed {
+  id              String   @id @default(uuid())
+  itemCode        String
+  itemName        String
+  quantity        Int
+  dateBorrowed    DateTime @default(now())
+  dateReturned    DateTime?
+  timeBorrowed    String   // HH:MM format
+  timeReturned    String?  // HH:MM format
+  borrowerName    String
+  departmentName  String
+  returnedBy      String?  // Person who returned the asset
+  returnedStatus  String   @default("Pending") // Pending, Returned
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([dateBorrowed])
+  @@index([returnedStatus])
+}
+
+model Asset {
+  id         String   @id @default(uuid())
+  itemCode   String   @unique
+  itemName   String
+  quantity   Int      @default(0)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
